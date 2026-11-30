@@ -8,49 +8,14 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { formatCurrency } from "../../utils/formatText";
+import type { Transaction } from "../../types/Transaction";
+import {
+  formatCompactCurrency,
+  formatCurrency,
+} from "../../utils/formatText";
+import { buildTrend, type TrendPeriod } from "../../utils/finance";
 
-type Period = "Week" | "Month" | "Year";
-
-interface ChartData {
-  label: string;
-  income: number;
-  expenses: number;
-}
-
-const chartData: Record<Period, ChartData[]> = {
-  Week: [
-    { label: "Mon", income: 3200, expenses: 1800 },
-    { label: "Tue", income: 4100, expenses: 2200 },
-    { label: "Wed", income: 2800, expenses: 1900 },
-    { label: "Thu", income: 5200, expenses: 3100 },
-    { label: "Fri", income: 4600, expenses: 2500 },
-    { label: "Sat", income: 3800, expenses: 2900 },
-    { label: "Sun", income: 6100, expenses: 3400 },
-  ],
-
-  Month: [
-    { label: "Week 1", income: 18200, expenses: 9200 },
-    { label: "Week 2", income: 24100, expenses: 13400 },
-    { label: "Week 3", income: 19800, expenses: 10800 },
-    { label: "Week 4", income: 32400, expenses: 16850 },
-  ],
-
-  Year: [
-    { label: "Jan", income: 82000, expenses: 42000 },
-    { label: "Feb", income: 91000, expenses: 48000 },
-    { label: "Mar", income: 76000, expenses: 39000 },
-    { label: "Apr", income: 108000, expenses: 52000 },
-    { label: "May", income: 116000, expenses: 61000 },
-    { label: "Jun", income: 102000, expenses: 55000 },
-    { label: "Jul", income: 124500, expenses: 40250 },
-    { label: "Aug", income: 118000, expenses: 47000 },
-    { label: "Sep", income: 132000, expenses: 59000 },
-    { label: "Oct", income: 126000, expenses: 51000 },
-    { label: "Nov", income: 141000, expenses: 63000 },
-    { label: "Dec", income: 154000, expenses: 68000 },
-  ],
-};
+type Period = TrendPeriod;
 
 interface CustomTooltipProps {
   active?: boolean;
@@ -70,7 +35,7 @@ function CustomTooltip({
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+    <div className="rounded-xl border border-line bg-white px-4 py-3 dark:bg-slate-900">
       <p className="mb-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">
         {label}
       </p>
@@ -91,7 +56,7 @@ function CustomTooltip({
             </span>
           </div>
 
-          <span className="font-semibold text-zinc-950 dark:text-zinc-50">
+          <span className="font-semibold text-ink">
             {formatCurrency(item.value)}
           </span>
         </div>
@@ -100,26 +65,27 @@ function CustomTooltip({
   );
 }
 
-export function SpendingOverview() {
+interface SpendingOverviewProps {
+  transactions: Transaction[];
+}
+
+export function SpendingOverview({ transactions }: SpendingOverviewProps) {
   const [period, setPeriod] = useState<Period>("Month");
 
-  const data = chartData[period];
+  const data = buildTrend(transactions, period);
+
+  const hasData = data.some((point) => point.income > 0 || point.expenses > 0);
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-zinc-200/50 bg-white p-6 shadow-xl sm:p-8 dark:border-slate-800/70 dark:bg-slate-900">
-      {/* Decorative glow */}
-      <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl" />
+    <div className="relative overflow-hidden rounded-xl border border-line bg-white p-6 sm:p-8 dark:bg-slate-900">
 
-      <div className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl" />
-
-      {/* Header */}
       <div className="relative z-10 mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="font-hanken text-xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+          <h2 className="text-xl font-semibold tracking-tight text-ink">
             Spending Overview
           </h2>
 
-          <p className="mt-1 font-hanken text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
             Income vs Expenses for {period === "Week"
               ? "Current Week"
               : period === "Month"
@@ -128,7 +94,6 @@ export function SpendingOverview() {
           </p>
         </div>
 
-        {/* Period selector */}
         <div className="flex w-fit rounded-xl bg-zinc-100 p-1 dark:bg-slate-800">
           {(["Week", "Month", "Year"] as Period[]).map((item) => (
             <button
@@ -136,8 +101,8 @@ export function SpendingOverview() {
               onClick={() => setPeriod(item)}
               className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-medium transition-all duration-200 ${
                 period === item
-                  ? "bg-white text-zinc-950 shadow-sm dark:bg-slate-700 dark:text-white"
-                  : "text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                  ? "bg-white text-ink dark:bg-slate-700 dark:text-white"
+                  : "text-zinc-500 hover:text-ink dark:hover:text-white"
               }`}
             >
               {item}
@@ -146,8 +111,15 @@ export function SpendingOverview() {
         </div>
       </div>
 
-      {/* Chart */}
       <div className="relative z-10 h-40 lg:h-80 w-full">
+        {!hasData && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center">
+            <p className="rounded-xl bg-white px-4 py-2 text-sm text-zinc-500 dark:bg-slate-900 dark:text-zinc-400">
+              No transactions in this period yet.
+            </p>
+          </div>
+        )}
+
         <ResponsiveContainer width="100%" height="100%" >
           <AreaChart
             data={data}
@@ -168,13 +140,13 @@ export function SpendingOverview() {
               >
                 <stop
                   offset="0%"
-                  stopColor="#3b82f6"
+                  stopColor="#3d7348"
                   stopOpacity={0.4}
                 />
 
                 <stop
                   offset="100%"
-                  stopColor="#3b82f6"
+                  stopColor="#3d7348"
                   stopOpacity={0}
                 />
               </linearGradient>
@@ -188,13 +160,13 @@ export function SpendingOverview() {
               >
                 <stop
                   offset="0%"
-                  stopColor="#ef4444"
+                  stopColor="#a33d2e"
                   stopOpacity={0.4}
                 />
 
                 <stop
                   offset="100%"
-                  stopColor="#ef4444"
+                  stopColor="#a33d2e"
                   stopOpacity={0}
                 />
               </linearGradient>
@@ -225,17 +197,7 @@ export function SpendingOverview() {
                 fontSize: 11,
               }}
               className="fill-zinc-500 dark:fill-zinc-400"
-              tickFormatter={(value) => {
-                if (value >= 100000) {
-                  return `₹${(value / 1000).toFixed(0)}k`;
-                }
-
-                if (value >= 1000) {
-                  return `₹${(value / 1000).toFixed(0)}k`;
-                }
-
-                return `₹${value}`;
-              }}
+              tickFormatter={(value: number) => formatCompactCurrency(value)}
             />
 
             <Tooltip
@@ -246,12 +208,11 @@ export function SpendingOverview() {
               }}
             />
 
-            {/* Income */}
             <Area
               type="monotone"
               dataKey="income"
               name="Income"
-              stroke="#3b82f6"
+              stroke="#3d7348"
               strokeWidth={3}
               fill="url(#incomeGradient)"
               dot={false}
@@ -263,12 +224,11 @@ export function SpendingOverview() {
               animationDuration={800}
             />
 
-            {/* Expenses */}
             <Area
               type="monotone"
               dataKey="expenses"
               name="Expenses"
-              stroke="#ef4444"
+              stroke="#a33d2e"
               strokeWidth={3}
               fill="url(#expenseGradient)"
               dot={false}
@@ -284,18 +244,17 @@ export function SpendingOverview() {
         </ResponsiveContainer>
       </div>
 
-      {/* Legend */}
       <div className="relative z-10 mt-5 flex items-center justify-center gap-6">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
-          <span className="font-hanken text-sm text-zinc-600 dark:text-zinc-400">
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
+          <span className="text-sm text-zinc-600 dark:text-zinc-400">
             Income
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
-          <span className="font-hanken text-sm text-zinc-600 dark:text-zinc-400">
+          <span className="h-2.5 w-2.5 rounded-full bg-red-600" />
+          <span className="text-sm text-zinc-600 dark:text-zinc-400">
             Expenses
           </span>
         </div>

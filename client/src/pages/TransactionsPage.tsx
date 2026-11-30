@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
 
-import Sidebar from "../components/Sidebar";
+import type { AppLayoutContext } from "../components/AppLayout";
 import TransactionList from "../features/transactions/TransactionList";
 import TransactionLoading from "../components/loading/TransactionLoading";
 import { useTransactions } from "../hooks/transactions/useGetTransactions";
@@ -9,6 +10,8 @@ import { useDeleteTransaction } from "../hooks/transactions/useDeleteTransaction
 import { useDeleteTransactions } from "../hooks/transactions/useDeleteTransactions";
 
 export default function TransactionsPage() {
+  const { onEditTransaction } = useOutletContext<AppLayoutContext>();
+
   const [transactionCount, setTransactionCount] = useState(5);
 
   const { data: transactions, isLoading, isError, error } = useTransactions();
@@ -47,44 +50,39 @@ export default function TransactionsPage() {
 
   if (isLoading) {
     return (
-      <main className="min-h-screen bg-white dark:bg-slate-950">
-        <Sidebar />
-
-        <section className="flex h-full w-full flex-col gap-5 px-5 pt-10">
+      <div className="min-h-screen bg-white dark:bg-slate-950">
+          <section className="flex h-full w-full flex-col gap-5 px-5 pt-10">
           <TransactionLoading count={transactionCount} />
         </section>
-      </main>
+      </div>
     );
   }
 
   if (isError) {
     return (
-      <main className="min-h-screen bg-white dark:bg-slate-950">
-        <Sidebar />
-
-        <section className="flex h-full w-full items-center justify-center px-5 pt-10">
+      <div className="min-h-screen bg-white dark:bg-slate-950">
+          <section className="flex h-full w-full items-center justify-center px-5 pt-10">
           <p className="text-sm text-red-600 dark:text-red-400">
             {error?.message ?? "Something went wrong"}
           </p>
         </section>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-white dark:bg-slate-950">
-      <Sidebar />
-
+    <div className="min-h-screen bg-white dark:bg-slate-950">
       <section className="flex h-full w-full flex-col gap-5 px-5 pt-10">
         <TransactionList
           transactions={transactions}
           onTransactionsCountChange={setTransactionCount}
+          onEdit={onEditTransaction}
           onDelete={handleDelete}
           onDeleteMany={handleDeleteMany}
           isDeleting={isDeletingTransaction}
           isDeletingMany={isDeletingTransactions}
         />
       </section>
-    </main>
+    </div>
   );
 }

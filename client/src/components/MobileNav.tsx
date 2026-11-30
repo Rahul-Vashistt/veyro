@@ -4,93 +4,60 @@ import {
   Wallet,
   Plus,
   ChartNoAxesCombined,
+  type LucideIcon,
 } from "lucide-react";
-
 import { NavLink } from "react-router-dom";
 
-const navigation = [
-  {
-    name: "Home",
-    to: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    name: "Transactions",
-    to: "/transactions",
-    icon: Receipt,
-  },
-  {
-    name: "Budgets",
-    to: "/budgets",
-    icon: Wallet,
-  },
-  {
-    name: "Analytics",
-    to: "/settings",
-    icon: ChartNoAxesCombined,
-  },
+const navigation: { name: string; to: string; icon: LucideIcon }[] = [
+  { name: "Home", to: "/dashboard", icon: LayoutDashboard },
+  { name: "Activity", to: "/transactions", icon: Receipt },
+  { name: "Budgets", to: "/budgets", icon: Wallet },
+  { name: "Analytics", to: "/analytics", icon: ChartNoAxesCombined },
 ];
 
 interface MobileNavProps {
   onAddTransaction: () => void;
 }
 
+function Item({ name, to, icon: Icon }: { name: string; to: string; icon: LucideIcon }) {
+  return (
+    <NavLink
+      to={to}
+      className={({ isActive }) =>
+        `flex flex-col items-center gap-1 transition-colors ${
+          isActive ? "text-ink" : "text-slate-400"
+        }`
+      }
+    >
+      <Icon size={20} strokeWidth={1.75} />
+      <span className="text-[10px] font-medium">{name}</span>
+    </NavLink>
+  );
+}
+
 export default function MobileNav({ onAddTransaction }: MobileNavProps) {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 flex h-20 items-center justify-between border-t border-zinc-200 bg-green-50/90 px-6 pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl dark:border-slate-700 dark:bg-slate-900/90 xl:hidden">
-      {/* First two navigation items */}
+    <nav className="fixed bottom-0 left-0 right-0 z-50 flex h-20 items-center border-t border-line bg-paper/95 px-4 pb-[env(safe-area-inset-bottom)] backdrop-blur-md xl:hidden">
       <div className="flex flex-1 items-center justify-around">
-        {navigation.slice(0, 2).map(({ name, to, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              [
-                "flex flex-col items-center gap-1 transition-colors",
-                isActive
-                  ? "text-emerald-500"
-                  : "text-zinc-500 dark:text-zinc-400",
-              ].join(" ")
-            }
-          >
-            <Icon size={22} />
-
-            <span className="text-[10px] font-medium">{name}</span>
-          </NavLink>
+        {navigation.slice(0, 2).map((item) => (
+          <Item key={item.to} {...item} />
         ))}
       </div>
 
-      {/* Center Add Transaction Button */}
       <div className="flex w-20 shrink-0 items-center justify-center">
         <button
           type="button"
           onClick={onAddTransaction}
-          className="-mt-15 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-700 text-white shadow-lg transition-transform active:scale-95"
           aria-label="Add transaction"
+          className="-mt-8 flex h-12 w-12 items-center justify-center rounded-lg bg-ink text-paper shadow-lg transition-opacity hover:opacity-85"
         >
-          <Plus size={28} />
+          <Plus size={22} strokeWidth={2} />
         </button>
       </div>
 
-      {/* Last two navigation items */}
       <div className="flex flex-1 items-center justify-around">
-        {navigation.slice(2).map(({ name, to, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              [
-                "flex flex-col items-center gap-1 transition-colors",
-                isActive
-                  ? "text-emerald-500"
-                  : "text-zinc-500 dark:text-zinc-400",
-              ].join(" ")
-            }
-          >
-            <Icon size={22} />
-
-            <span className="text-[10px] font-medium">{name}</span>
-          </NavLink>
+        {navigation.slice(2).map((item) => (
+          <Item key={item.to} {...item} />
         ))}
       </div>
     </nav>

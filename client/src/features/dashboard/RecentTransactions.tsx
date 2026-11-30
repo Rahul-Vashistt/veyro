@@ -1,128 +1,96 @@
-import {
-  ArrowRight,
-  Coffee,
-  Home,
-  ShoppingCart,
-  Train,
-  BriefcaseBusiness,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { Link } from "react-router-dom";
 
-interface Transaction {
-  merchant: string;
-  category: string;
-  date: string;
-  amount: string;
-  icon: LucideIcon;
-  iconBg: string;
-  iconColor: string;
-  amountColor?: string;
+import type { Transaction } from "../../types/Transaction";
+import { getCategoryMeta } from "../../utils/categoryMeta";
+import { formatCurrency } from "../../utils/formatText";
+import { parseTransactionDate, sortByDateDesc } from "../../utils/finance";
+
+const RECENT_COUNT = 5;
+
+const formatDate = (value: string) => {
+  const date = parseTransactionDate(value);
+
+  if (!date) return "Unknown date";
+
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  });
+};
+
+interface RecentTransactionsProps {
+  transactions: Transaction[];
 }
 
-const transactions: Transaction[] = [
-  {
-    merchant: "Starbucks",
-    category: "Food & Dining",
-    date: "Today, 09:41 AM",
-    amount: "-₹320",
-    icon: Coffee,
-    iconBg: "bg-amber-500/20",
-    iconColor: "text-amber-700 dark:text-amber-400",
-    amountColor: "text-zinc-900 dark:text-zinc-100",
-  },
-  {
-    merchant: "Metro Recharge",
-    category: "Transport",
-    date: "Yesterday, 06:30 PM",
-    amount: "-₹60",
-    icon: Train,
-    iconBg: "bg-blue-500/20",
-    iconColor: "text-blue-700 dark:text-blue-400",
-    amountColor: "text-zinc-900 dark:text-zinc-100",
-  },
-  {
-    merchant: "Upwork Escrow Inc.",
-    category: "Income",
-    date: "Oct 24, 11:20 AM",
-    amount: "+₹18,000",
-    icon: BriefcaseBusiness,
-    iconBg: "bg-emerald-500/20",
-    iconColor: "text-emerald-700 dark:text-emerald-400",
-    amountColor: "text-emerald-700 dark:text-emerald-400",
-  },
-  {
-    merchant: "Blinkit Grocery",
-    category: "Shopping",
-    date: "Oct 23, 08:15 PM",
-    amount: "-₹2,450",
-    icon: ShoppingCart,
-    iconBg: "bg-violet-500/20",
-    iconColor: "text-violet-700 dark:text-violet-400",
-    amountColor: "text-zinc-900 dark:text-zinc-100",
-  },
-  {
-    merchant: "Monthly Rent",
-    category: "Housing",
-    date: "Oct 01, 10:00 AM",
-    amount: "-₹15,000",
-    icon: Home,
-    iconBg: "bg-red-500/20",
-    iconColor: "text-red-700 dark:text-red-400",
-    amountColor: "text-zinc-900 dark:text-zinc-100",
-  },
-];
+export default function RecentTransactions({
+  transactions,
+}: RecentTransactionsProps) {
+  const recent = sortByDateDesc(transactions).slice(0, RECENT_COUNT);
 
-export default function RecentTransactions() {
   return (
-    <section className="rounded-3xl border border-zinc-200/50 bg-white p-6 shadow-lg mb-10 dark:border-slate-800/70 dark:bg-slate-900 sm:p-8">
+    <section className="rounded-xl border border-line bg-white p-6 mb-10 dark:bg-slate-900 sm:p-8">
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-sm sm:text-xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+        <h2 className="text-sm sm:text-xl font-semibold tracking-tight text-ink">
           Recent Transactions
         </h2>
 
         <Link
           to={"/transactions"}
           type="button"
-          className="group flex items-center justify-between gap-1 text-xs sm:text-sm font-medium text-emerald-700 transition-colors hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer"
+          className="group flex items-center justify-between gap-1 text-xs sm:text-sm font-medium text-slate-600 transition-colors hover:text-ink dark:text-slate-600 dark:hover:text-ink cursor-pointer"
         >
           View all
           <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform duration-200 sm:translate-y-px" />
         </Link>
-     </div>
+      </div>
+
+      {recent.length === 0 && (
+        <p className="py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+          No transactions yet. Use the + button to add your first one.
+        </p>
+      )}
 
       <div className="flex flex-col gap-2">
-        {transactions.map((transaction, index) => {
-          const Icon = transaction.icon;
+        {recent.map((transaction) => {
+          const meta = getCategoryMeta(transaction.category);
+          const Icon = meta.icon;
+          const isIncome = transaction.transactionType === "Income";
 
           return (
             <div
-              key={index}
+              key={transaction._id}
               className="group flex items-center justify-between rounded-2xl p-4 transition-colors duration-200 hover:bg-zinc-50 dark:hover:bg-slate-800/60"
             >
               <div className="flex min-w-0 items-center gap-4">
                 <div
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-sm transition-all group-hover:shadow-md ${transaction.iconBg}`}
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-all group-hover: ${meta.iconBg}`}
                 >
-                  <Icon size={20} className={transaction.iconColor} />
+                  <Icon size={20} className={meta.iconColor} />
                 </div>
 
                 <div className="flex min-w-0 flex-col">
-                  <span className="truncate font-medium text-zinc-950 dark:text-zinc-50">
-                    {transaction.merchant}
+                  <span className="truncate font-medium text-ink">
+                    {transaction.description}
                   </span>
 
                   <span className="truncate text-sm text-zinc-500 dark:text-zinc-400">
-                    {transaction.category} • {transaction.date}
+                    {transaction.category} • {formatDate(transaction.transactionDate)}
                   </span>
                 </div>
               </div>
 
               <span
-                className={`ml-4 shrink-0 text-sm font-semibold tracking-tight ${transaction.amountColor}`}
+                className={`ml-4 shrink-0 text-sm font-semibold tracking-tight ${
+                  isIncome
+                    ? "text-emerald-700 dark:text-emerald-400"
+                    : "text-ink"
+                }`}
               >
-                {transaction.amount}
+                {isIncome ? "+" : "-"}
+                {formatCurrency(Number(transaction.amount))}
               </span>
             </div>
           );

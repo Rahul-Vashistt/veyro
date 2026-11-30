@@ -1,3 +1,5 @@
+import type { Types } from "mongoose";
+
 export const categories = {
   Income: [
     "Salary",
@@ -50,6 +52,7 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export interface Transaction {
   _id: string;
+  user: Types.ObjectId;
   description: string;
   category: Category;
   paymentMethod: PaymentMethod;

@@ -1,24 +1,22 @@
-import { PlaneTakeoff, Settings } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { Settings } from "lucide-react";
+import { Link, NavLink } from "react-router-dom";
+import Logo from "./Logo";
 
 export default function MobileHeader() {
   return (
-    <header className="fixed top-0 z-40 flex justify-between h-16 w-full items-center border-b border-zinc-200 bg-green-50/90 px-6 backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/80 xl:hidden">
-      <div className="flex items-center gap-2">
-        <PlaneTakeoff className="text-emerald-500" size={26} />
-
-        <span className="text-lg font-bold tracking-tight text-zinc-800 dark:text-white">
-          PennyPilot
-        </span>
-      </div>
+    <header className="fixed top-0 z-40 flex h-16 w-full items-center justify-between border-b border-line bg-paper/90 px-5 backdrop-blur-md xl:hidden">
+      <Link to="/dashboard" aria-label="Veyro dashboard">
+        <Logo className="h-5" />
+      </Link>
 
       <NavLink
-        to={"/settings"}
-        className={({ isActive }) => 
-            isActive ? "text-emerald-500" : "text-zinc-500 dark:text-zinc-400"
+        to="/settings"
+        aria-label="Settings"
+        className={({ isActive }) =>
+          isActive ? "text-ink" : "text-slate-500 dark:text-slate-400"
         }
       >
-        <Settings size={22} />
+        <Settings size={20} strokeWidth={1.75} />
       </NavLink>
     </header>
   );

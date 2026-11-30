@@ -1,13 +1,10 @@
+import AuthShell from "../features/auth/AuthShell";
 import AuthFormForSignin from "../features/auth/SignIn/AuthFormForSignin";
-import BrandPanelForLogin from "../features/auth/SignIn/BrandPanelForLogin";
 
 export default function SigninPage() {
   return (
-    <>
-      <main className="flex"> 
-        <BrandPanelForLogin />
-        <AuthFormForSignin />
-      </main>
-    </>
+    <AuthShell quote="Every rupee has a place. Welcome back.">
+      <AuthFormForSignin />
+    </AuthShell>
   );
 }

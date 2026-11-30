@@ -1,14 +1,176 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-body {
-  font-family: "Plus Jakarta Sans", sans-serif;
+:root {
+  --ink: #0b0b0a;
+  --paper: #fafaf9;
+  --line: #e8e8e5;
+}
+
+.dark {
+  --ink: #fafaf9;
+  --paper: #0b0b0a;
+  --line: #2a2a27;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-line: var(--line);
 }
 
 @theme {
-  --font-manrope: "Manrope", sans-serif;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.625rem;
+  --radius-4xl: 0.75rem;
+
+  --shadow-xs: 0 1px 1px rgb(10 10 9 / 0.03);
+  --shadow-sm: 0 1px 2px rgb(10 10 9 / 0.04);
+  --shadow-md: 0 2px 8px -2px rgb(10 10 9 / 0.08);
+  --shadow-lg: 0 8px 24px -8px rgb(10 10 9 / 0.14);
+  --shadow-xl: 0 16px 40px -12px rgb(10 10 9 / 0.18);
+  --shadow-2xl: 0 24px 60px -20px rgb(10 10 9 / 0.3);
+
+  --color-slate-50: #fafaf9;
+  --color-slate-100: #f4f4f2;
+  --color-slate-200: #e8e8e5;
+  --color-slate-300: #d3d3cf;
+  --color-slate-400: #a1a19b;
+  --color-slate-500: #72726c;
+  --color-slate-600: #55554f;
+  --color-slate-700: #34342f;
+  --color-slate-800: #222220;
+  --color-slate-900: #151514;
+  --color-slate-950: #0b0b0a;
+
+  --color-zinc-50: #fafaf9;
+  --color-zinc-100: #f4f4f2;
+  --color-zinc-200: #e8e8e5;
+  --color-zinc-300: #d3d3cf;
+  --color-zinc-400: #a1a19b;
+  --color-zinc-500: #72726c;
+  --color-zinc-600: #55554f;
+  --color-zinc-700: #34342f;
+  --color-zinc-800: #222220;
+  --color-zinc-900: #151514;
+  --color-zinc-950: #0b0b0a;
+
+  --color-emerald-50: #eef3ec;
+  --color-emerald-100: #dde8d9;
+  --color-emerald-200: #bfd3b8;
+  --color-emerald-300: #98b98f;
+  --color-emerald-400: #7fb08a;
+  --color-emerald-500: #4f8a5b;
+  --color-emerald-600: #3d7348;
+  --color-emerald-700: #2f5c3a;
+  --color-emerald-800: #264a2f;
+  --color-emerald-900: #1c3623;
+  --color-emerald-950: #11221a;
+
+  --color-green-50: #f4f4f2;
+  --color-green-100: #ecece9;
+  --color-green-200: #e1e1dd;
+  --color-green-300: #cbcbc6;
+  --color-green-400: #7fb08a;
+  --color-green-500: #4f8a5b;
+  --color-green-600: #3d7348;
+  --color-green-700: #2f5c3a;
+  --color-green-800: #264a2f;
+  --color-green-900: #1c3623;
+  --color-green-950: #11221a;
+
+  --color-red-50: #fbefec;
+  --color-red-100: #f6dcd6;
+  --color-red-200: #ecbab0;
+  --color-red-300: #de9082;
+  --color-red-400: #d9806f;
+  --color-red-500: #bd4d3c;
+  --color-red-600: #a33d2e;
+  --color-red-700: #832f24;
+  --color-red-800: #66271f;
+  --color-red-900: #4a1d18;
+  --color-red-950: #2b0f0c;
 }
 
-@theme {
-  --font-hanken: "Hanken Grotesk", sans-serif;
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--paper);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "ss01", "cv11";
+    letter-spacing: -0.005em;
+  }
+
+  ::selection {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+}
+
+@keyframes veyro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes veyro-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.rise {
+  animation: veyro-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -22,7 +22,7 @@ export default function TransactionLoading({
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <Skeleton className="h-10 w-full lg:max-w-sm" />
 
-            <div className="flex w-full gap-1 rounded-xl border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900 lg:w-auto">
+            <div className="flex w-full gap-1 rounded-xl border border-line bg-white p-1 dark:bg-zinc-900 lg:w-auto">
               <Skeleton className="h-8 w-18" />
               <Skeleton className="h-8 w-18" />
               <Skeleton className="h-8 w-18" />
@@ -37,10 +37,10 @@ export default function TransactionLoading({
           </div>
         </div>
 
-        <div className="hidden overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 md:block">
+        <div className="hidden overflow-x-auto rounded-xl border border-line md:block">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900">
+              <tr className="border-b border-line bg-zinc-50 dark:bg-zinc-900">
                 <th className="w-12 px-4 py-3">
                   <Skeleton className="h-4 w-4" />
                 </th>
@@ -75,7 +75,7 @@ export default function TransactionLoading({
               {Array.from({ length: skeletonCount }).map((_, index) => (
                 <tr
                   key={index}
-                  className="border-b border-zinc-200 last:border-b-0 dark:border-zinc-800"
+                  className="border-b border-line last:border-b-0"
                 >
                   <td className="px-4 py-4">
                     <Skeleton className="h-4 w-4" />
@@ -114,7 +114,7 @@ export default function TransactionLoading({
           {Array.from({ length: skeletonCount }).map((_, index) => (
             <div
               key={index}
-              className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+              className="rounded-xl border border-line bg-white p-4 dark:bg-zinc-900"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex min-w-0 flex-1 gap-3">

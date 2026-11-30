@@ -1,10 +1,26 @@
-import { CalendarDays, ChevronDown, Search, Trash2, X } from "lucide-react";
+import {
+  ArrowDownUp,
+  CalendarDays,
+  ChevronDown,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 
 import type { Category } from "../../types/Transaction";
 
 type TransactionFilter = "All" | "Income" | "Expense";
 
 type DateFilter = "This Month" | "Last Month" | "All Time";
+
+export type SortOption = "Newest" | "Oldest" | "Highest" | "Lowest";
+
+const SORT_LABELS: Record<SortOption, string> = {
+  Newest: "Newest first",
+  Oldest: "Oldest first",
+  Highest: "Highest amount",
+  Lowest: "Lowest amount",
+};
 
 interface ToolbarProps {
   search: string;
@@ -16,6 +32,8 @@ interface ToolbarProps {
   categories: Category[];
   dateFilter: DateFilter;
   onDateFilterChange: (value: DateFilter) => void;
+  sortBy: SortOption;
+  onSortChange: (value: SortOption) => void;
   selectedCount: number;
   onDeleteSelected: () => void;
   onClearSelection: () => void;
@@ -31,6 +49,8 @@ export default function Toolbar({
   categories,
   dateFilter,
   onDateFilterChange,
+  sortBy,
+  onSortChange,
   selectedCount,
   onDeleteSelected,
   onClearSelection,
@@ -51,13 +71,11 @@ export default function Toolbar({
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search transactions..."
               className="
-                h-10 w-full rounded-xl border border-zinc-200
+                h-10 w-full rounded-xl border border-line
                 bg-white pl-10 pr-9 text-sm text-zinc-900
                 outline-none transition
                 placeholder:text-zinc-400
-                focus:border-emerald-500 focus:ring-2
-                focus:ring-emerald-500/10
-                dark:border-zinc-800 dark:bg-zinc-900
+                focus:border-ink dark:bg-zinc-900
                 dark:text-zinc-100 dark:placeholder:text-zinc-500
               "
             />
@@ -79,7 +97,7 @@ export default function Toolbar({
             )}
           </div>
 
-          <div className="flex w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900 lg:w-auto">
+          <div className="flex w-full overflow-x-auto rounded-xl border border-line bg-white p-1 dark:bg-zinc-900 lg:w-auto">
             {(["All", "Income", "Expense"] as TransactionFilter[]).map(
               (type) => {
                 const active = transactionType === type;
@@ -94,8 +112,8 @@ export default function Toolbar({
                       font-semibold transition-colors
                       ${
                         active
-                          ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
-                          : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                          ? "bg-zinc-900 text-white dark:bg-white dark:text-ink"
+                          : "text-zinc-500 hover:bg-zinc-100 hover:text-ink dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                       }
                     `}
                   >
@@ -115,10 +133,9 @@ export default function Toolbar({
                 onChange={(e) => onCategoryChange(e.target.value)}
                 className="
                   h-9 appearance-none rounded-lg border
-                  border-zinc-200 bg-white pl-3 pr-8 text-xs
+                  border-line bg-white pl-3 pr-8 text-xs
                   font-medium text-zinc-700 outline-none
-                  focus:border-emerald-500
-                  dark:border-zinc-800 dark:bg-zinc-900
+                  focus:border-ink dark:bg-zinc-900
                   dark:text-zinc-300
                 "
               >
@@ -158,16 +175,54 @@ export default function Toolbar({
                 }
                 className="
                   h-9 appearance-none rounded-lg border
-                  border-zinc-200 bg-white pl-8 pr-8 text-xs
+                  border-line bg-white pl-8 pr-8 text-xs
                   font-medium text-zinc-700 outline-none
-                  focus:border-emerald-500
-                  dark:border-zinc-800 dark:bg-zinc-900
+                  focus:border-ink dark:bg-zinc-900
                   dark:text-zinc-300
                 "
               >
                 <option value="This Month">This Month</option>
                 <option value="Last Month">Last Month</option>
                 <option value="All Time">All Time</option>
+              </select>
+
+              <ChevronDown
+                size={14}
+                className="
+                  pointer-events-none absolute right-2.5
+                  top-1/2 -translate-y-1/2
+                  text-zinc-400
+                "
+              />
+            </div>
+
+            <div className="relative">
+              <ArrowDownUp
+                size={14}
+                className="
+                  pointer-events-none absolute left-3
+                  top-1/2 -translate-y-1/2
+                  text-zinc-400
+                "
+              />
+
+              <select
+                value={sortBy}
+                onChange={(e) => onSortChange(e.target.value as SortOption)}
+                aria-label="Sort transactions"
+                className="
+                  h-9 appearance-none rounded-lg border
+                  border-line bg-white pl-8 pr-8 text-xs
+                  font-medium text-zinc-700 outline-none
+                  focus:border-ink dark:bg-zinc-900
+                  dark:text-zinc-300
+                "
+              >
+                {(Object.keys(SORT_LABELS) as SortOption[]).map((option) => (
+                  <option key={option} value={option}>
+                    {SORT_LABELS[option]}
+                  </option>
+                ))}
               </select>
 
               <ChevronDown

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { User } from "../types/User";
 import api from "../api/axios";
+import { queryClient } from "../api/queryClient";
 
 interface AuthState {
   user: User | null;
@@ -9,6 +10,7 @@ interface AuthState {
 
   checkAuth: () => Promise<void>;
   login: (user: User) => void;
+  setUser: (user: User) => void;
   logout: () => Promise<void>;
 }
 
@@ -43,10 +45,17 @@ const useAuthStore = create<AuthState>((set) => ({
     });
   },
 
+  setUser: (user) => {
+    set({ user });
+  },
+
   logout: async () => {
     try {
       await api.post("/auth/sign-out");
     } finally {
+
+      queryClient.clear();
+
       set({
         user: null,
         isAuthenticated: false,
@@ -54,5 +63,20 @@ const useAuthStore = create<AuthState>((set) => ({
     }
   },
 }));
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const url: string = error?.config?.url ?? "";
+
+    if (status === 401 && !url.startsWith("/auth/") && url !== "/user/me") {
+      queryClient.clear();
+      useAuthStore.setState({ user: null, isAuthenticated: false });
+    }
+
+    return Promise.reject(error);
+  },
+);
 
 export default useAuthStore;

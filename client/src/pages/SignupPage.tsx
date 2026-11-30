@@ -1,13 +1,10 @@
+import AuthShell from "../features/auth/AuthShell";
 import AuthFormForSignup from "../features/auth/SignUp/AuthFormForSignup";
-import BrandPanelForSignup from "../features/auth/SignUp/BrandPanelForSignup";
 
 export default function SignupPage() {
   return (
-    <>
-      <main className="flex"> 
-        <BrandPanelForSignup />
-        <AuthFormForSignup />
-      </main>
-    </>
+    <AuthShell quote="A clearer view of your money starts here.">
+      <AuthFormForSignup />
+    </AuthShell>
   );
 }

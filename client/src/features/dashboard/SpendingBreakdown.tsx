@@ -1,5 +1,12 @@
 import { ResponsiveContainer, PieChart, Pie, Tooltip, Sector } from "recharts";
+import type { Transaction } from "../../types/Transaction";
 import { formatCurrency } from "../../utils/formatText";
+import {
+  expensesByCategory,
+  filterByMonth,
+  getMonthRef,
+} from "../../utils/finance";
+import { getCategoryMeta } from "../../utils/categoryMeta";
 
 interface SpendingCategory {
   category: string;
@@ -7,29 +14,32 @@ interface SpendingCategory {
   color: string;
 }
 
-// Dummy data.
-const spendingCategories: SpendingCategory[] = [
-  {
-    category: "Food & Dining",
-    amount: 16100,
-    color: "#f97316",
-  },
-  {
-    category: "Housing",
-    amount: 12075,
-    color: "#22c55e",
-  },
-  {
-    category: "Shopping",
-    amount: 8050,
-    color: "#3b82f6",
-  },
-  {
-    category: "Other",
-    amount: 4025,
-    color: "#71717a",
-  },
-];
+const MAX_SLICES = 5;
+const OTHERS_COLOR = "#a1a1aa";
+
+function buildCategories(transactions: Transaction[]): SpendingCategory[] {
+  const totals = expensesByCategory(
+    filterByMonth(transactions, getMonthRef()),
+  );
+
+  const top = totals.slice(0, MAX_SLICES).map((item) => ({
+    category: item.category,
+    amount: item.amount,
+    color: getCategoryMeta(item.category).color,
+  }));
+
+  const rest = totals.slice(MAX_SLICES);
+
+  if (rest.length > 0) {
+    top.push({
+      category: "Others",
+      amount: rest.reduce((sum, item) => sum + item.amount, 0),
+      color: OTHERS_COLOR,
+    });
+  }
+
+  return top;
+}
 
 interface CustomTooltipProps {
   active?: boolean;
@@ -51,7 +61,7 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
   const item = payload[0].payload;
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+    <div className="rounded-xl border border-line bg-white px-4 py-3 dark:bg-slate-900">
       <div className="flex items-center gap-2">
         <span
           className="h-2.5 w-2.5 rounded-full"
@@ -65,7 +75,7 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
         </span>
       </div>
 
-      <p className="mt-2 text-lg font-semibold text-zinc-950 dark:text-zinc-50">
+      <p className="mt-2 text-lg font-semibold text-ink">
         {formatCurrency(item.amount)}
       </p>
 
@@ -86,7 +96,15 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
   );
 }
 
-export default function SpendingBreakdown() {
+interface SpendingBreakdownProps {
+  transactions: Transaction[];
+}
+
+export default function SpendingBreakdown({
+  transactions,
+}: SpendingBreakdownProps) {
+  const spendingCategories = buildCategories(transactions);
+
   const totalSpent = spendingCategories.reduce(
     (total, item) => total + item.amount,
     0,
@@ -98,12 +116,18 @@ export default function SpendingBreakdown() {
   }));
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-zinc-200/50 bg-white shadow-xl p-6 sm:p-8 dark:border-slate-800/70 dark:bg-slate-900 mb-5">
-      <h2 className="relative z-10 text-zinc-950 dark:text-zinc-50 font-manrope font-semibold text-xl mb-10">
+    <div className="relative overflow-hidden rounded-xl border border-line bg-white p-6 sm:p-8 dark:bg-slate-900 mb-5">
+      <h2 className="relative z-10 text-ink font-semibold text-xl mb-10">
         Where Your Money Goes
       </h2>
 
-      {/* Pie chart container. */}
+      {data.length === 0 && (
+        <p className="py-16 text-center text-sm text-zinc-500 dark:text-zinc-400">
+          No expenses recorded this month yet.
+        </p>
+      )}
+
+      {data.length > 0 && (
       <div className="relative z-10 w-full h-80">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -128,7 +152,6 @@ export default function SpendingBreakdown() {
               )}
             />
 
-            {/* Center of the donut displaying the total spending amount. */}
             <text
               x="50%"
               y="47%"
@@ -149,16 +172,18 @@ export default function SpendingBreakdown() {
               Total Spent
             </text>
 
-            {/* Custom tooltip shown when hovering over a sector. */}
             <Tooltip content={<CustomTooltip />} />
           </PieChart>
         </ResponsiveContainer>
       </div>
+      )}
 
-      {/* Category breakdown displayed below the chart. */}
       <div className="mt-4 space-y-3">
-        {data.map((item, index) => (
-          <div key={index} className="flex items-center justify-between">
+        {data.map((item) => (
+          <div
+            key={item.category}
+            className="flex items-center justify-between"
+          >
             <div className="flex items-center gap-3">
               <span
                 className="h-2.5 w-2.5 rounded-full"
@@ -171,7 +196,7 @@ export default function SpendingBreakdown() {
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="text-sm font-medium text-zinc-950 dark:text-zinc-50">
+              <span className="text-sm font-medium text-ink">
                 {formatCurrency(item.amount)}
               </span>
 

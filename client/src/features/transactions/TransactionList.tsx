@@ -2,6 +2,8 @@ import {
   AlertTriangle,
   Banknote,
   Check,
+  ChevronLeft,
+  ChevronRight,
   CreditCard,
   Loader2,
   MoreHorizontal,
@@ -13,13 +15,41 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import Toolbar from "./Toolbar";
+import Toolbar, { type SortOption } from "./Toolbar";
 
 import {
   categories,
   type Category,
   type Transaction,
 } from "../../types/Transaction";
+import { formatCurrency } from "../../utils/formatText";
+import {
+  parseTransactionDate,
+  sortByDateDesc,
+} from "../../utils/finance";
+
+const PAGE_SIZE = 10;
+
+function sortTransactions(
+  transactions: Transaction[],
+  sortBy: SortOption,
+): Transaction[] {
+  if (sortBy === "Oldest") return sortByDateDesc(transactions).reverse();
+
+  if (sortBy === "Highest") {
+    return [...transactions].sort(
+      (a, b) => Number(b.amount) - Number(a.amount),
+    );
+  }
+
+  if (sortBy === "Lowest") {
+    return [...transactions].sort(
+      (a, b) => Number(a.amount) - Number(b.amount),
+    );
+  }
+
+  return sortByDateDesc(transactions);
+}
 
 interface TransactionListProps {
   transactions?: Transaction[];
@@ -61,6 +91,8 @@ export default function TransactionList({
     useState<TransactionFilter>("All");
   const [category, setCategory] = useState("All");
   const [dateFilter, setDateFilter] = useState<DateFilter>("This Month");
+  const [sortBy, setSortBy] = useState<SortOption>("Newest");
+  const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
@@ -81,7 +113,7 @@ export default function TransactionList({
   const filteredTransactions = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
 
-    return transactions.filter((transaction) => {
+    const matches = transactions.filter((transaction) => {
       if (!transaction) return false;
 
       const description = transaction.description?.toLowerCase() ?? "";
@@ -101,12 +133,11 @@ export default function TransactionList({
       const matchesCategory =
         category === "All" || transaction.category === category;
 
-      const transactionDate = transaction.transactionDate
-        ? new Date(transaction.transactionDate)
-        : null;
+      const transactionDate = parseTransactionDate(
+        transaction.transactionDate,
+      );
 
-      const validDate =
-        transactionDate && !Number.isNaN(transactionDate.getTime());
+      const validDate = transactionDate !== null;
 
       const now = new Date();
 
@@ -136,7 +167,28 @@ export default function TransactionList({
 
       return matchesSearch && matchesType && matchesCategory && matchesDate;
     });
-  }, [transactions, search, transactionType, category, dateFilter]);
+
+    return sortTransactions(matches, sortBy);
+  }, [transactions, search, transactionType, category, dateFilter, sortBy]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredTransactions.length / PAGE_SIZE),
+  );
+
+  const currentPage = Math.min(page, totalPages);
+
+  const pageRows = filteredTransactions.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+
+  const withPageReset =
+    <T,>(setter: (value: T) => void) =>
+    (value: T) => {
+      setter(value);
+      setPage(1);
+    };
 
   useEffect(() => {
     onTransactionsCountChange?.(transactionCount);
@@ -221,8 +273,8 @@ export default function TransactionList({
   const selectedCount = selectedIds.size;
 
   const allVisibleSelected =
-    filteredTransactions.length > 0 &&
-    filteredTransactions.every((transaction) =>
+    pageRows.length > 0 &&
+    pageRows.every((transaction) =>
       selectedIds.has(transaction?._id),
     );
 
@@ -247,13 +299,13 @@ export default function TransactionList({
       const next = new Set(current);
 
       if (allVisibleSelected) {
-        filteredTransactions.forEach((transaction) => {
+        pageRows.forEach((transaction) => {
           if (transaction?._id) {
             next.delete(transaction._id);
           }
         });
       } else {
-        filteredTransactions.forEach((transaction) => {
+        pageRows.forEach((transaction) => {
           if (transaction?._id) {
             next.add(transaction._id);
           }
@@ -386,11 +438,7 @@ export default function TransactionList({
   const formatAmount = (transaction: Transaction) => {
     const amount = Number(transaction?.amount ?? 0);
 
-    const formattedAmount = new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 2,
-    }).format(amount);
+    const formattedAmount = formatCurrency(amount, { decimals: "always" });
 
     return transaction?.transactionType === "Income"
       ? `+${formattedAmount}`
@@ -398,13 +446,9 @@ export default function TransactionList({
   };
 
   const formatDate = (date?: string) => {
-    if (!date) return "—";
+    const parsedDate = parseTransactionDate(date);
 
-    const parsedDate = new Date(date);
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      return "—";
-    }
+    if (!parsedDate) return "—";
 
     return new Intl.DateTimeFormat("en-IN", {
       day: "2-digit",
@@ -462,14 +506,16 @@ export default function TransactionList({
     <section className="w-full">
       <Toolbar
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={withPageReset(setSearch)}
         transactionType={transactionType}
-        onTransactionTypeChange={setTransactionType}
+        onTransactionTypeChange={withPageReset(setTransactionType)}
         category={category}
-        onCategoryChange={setCategory}
+        onCategoryChange={withPageReset(setCategory)}
         categories={allCategories}
         dateFilter={dateFilter}
-        onDateFilterChange={setDateFilter}
+        onDateFilterChange={withPageReset(setDateFilter)}
+        sortBy={sortBy}
+        onSortChange={withPageReset(setSortBy)}
         selectedCount={selectedCount}
         onDeleteSelected={handleDeleteSelected}
         onClearSelection={() => setSelectedIds(new Set())}
@@ -477,7 +523,7 @@ export default function TransactionList({
 
       <div className="mt-5 flex items-center justify-between px-4 lg:px-8">
         <div>
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-white">
+          <h2 className="text-base font-semibold text-ink">
             Transactions
           </h2>
 
@@ -494,11 +540,11 @@ export default function TransactionList({
         )}
       </div>
 
-      <div className="mt-4 hidden overflow-hidden rounded-3xl border border-zinc-200/70 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 md:block">
+      <div className="mt-4 hidden overflow-hidden rounded-xl border border-line bg-white dark:bg-zinc-900 md:block">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] border-collapse">
             <thead>
-              <tr className="border-b border-zinc-100 bg-zinc-50/70 dark:border-zinc-800 dark:bg-zinc-950/50">
+              <tr className="border-b border-line bg-zinc-50/70 dark:bg-zinc-950/50">
                 <th className="w-12 px-5 py-4">
                   <button
                     type="button"
@@ -506,8 +552,8 @@ export default function TransactionList({
                     aria-label="Select all transactions"
                     className={`flex h-5 w-5 items-center justify-center rounded-md border transition-colors ${
                       allVisibleSelected
-                        ? "border-emerald-600 bg-emerald-600 text-white"
-                        : "border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900"
+                        ? "border-ink bg-ink text-paper"
+                        : "border-zinc-300 bg-white dark:bg-zinc-900"
                     }`}
                   >
                     {allVisibleSelected && <Check size={13} strokeWidth={3} />}
@@ -543,13 +589,13 @@ export default function TransactionList({
             </thead>
 
             <tbody>
-              {filteredTransactions.map((transaction) => {
+              {pageRows.map((transaction) => {
                 const selected = selectedIds.has(transaction?._id);
 
                 return (
                   <tr
                     key={transaction?._id}
-                    className={`border-b border-zinc-100 last:border-b-0 transition-colors dark:border-zinc-800 ${
+                    className={`border-b border-line last:border-b-0 transition-colors ${
                       selected
                         ? "bg-emerald-50/60 dark:bg-emerald-950/20"
                         : "hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40"
@@ -564,8 +610,8 @@ export default function TransactionList({
                         }`}
                         className={`flex h-5 w-5 items-center justify-center rounded-md border transition-colors ${
                           selected
-                            ? "border-emerald-600 bg-emerald-600 text-white"
-                            : "border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900"
+                            ? "border-ink bg-ink text-paper"
+                            : "border-zinc-300 bg-white dark:bg-zinc-900"
                         }`}
                       >
                         {selected && <Check size={13} strokeWidth={3} />}
@@ -573,13 +619,13 @@ export default function TransactionList({
                     </td>
 
                     <td className="px-4 py-4">
-                      <p className="max-w-52 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      <p className="max-w-52 truncate text-sm font-semibold text-ink">
                         {transaction?.description ?? "—"}
                       </p>
                     </td>
 
                     <td className="px-4 py-4">
-                      <span className="inline-flex rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                      <span className="inline-flex rounded-md bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                         {transaction?.category ?? "—"}
                       </span>
                     </td>
@@ -598,7 +644,7 @@ export default function TransactionList({
 
                     <td className="px-4 py-4">
                       <span
-                        className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
+                        className={`inline-flex rounded-md px-3 py-1 text-xs font-semibold ${
                           transaction?.transactionType === "Income"
                             ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
                             : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400"
@@ -609,7 +655,7 @@ export default function TransactionList({
                     </td>
 
                     <td
-                      className={`px-4 py-4 text-right text-sm font-bold ${
+                      className={`px-4 py-4 text-right text-sm font-semibold ${
                         transaction?.transactionType === "Income"
                           ? "text-emerald-600 dark:text-emerald-400"
                           : "text-red-600 dark:text-red-400"
@@ -651,13 +697,13 @@ export default function TransactionList({
           <button
             type="button"
             onClick={toggleSelectAll}
-            className="flex w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-left shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+            className="flex w-full items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-left dark:bg-zinc-900"
           >
             <span
               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                 allVisibleSelected
-                  ? "border-emerald-600 bg-emerald-600 text-white"
-                  : "border-zinc-300 dark:border-zinc-700"
+                  ? "border-ink bg-ink text-paper"
+                  : "border-zinc-300"
               }`}
             >
               {allVisibleSelected && <Check size={13} strokeWidth={3} />}
@@ -669,16 +715,16 @@ export default function TransactionList({
           </button>
         )}
 
-        {filteredTransactions.map((transaction) => {
+        {pageRows.map((transaction) => {
           const selected = selectedIds.has(transaction?._id);
 
           return (
             <div
               key={transaction?._id}
-              className={`relative rounded-2xl border bg-white p-4 shadow-sm transition-colors dark:border-zinc-800 dark:bg-zinc-900 ${
+              className={`relative rounded-2xl border bg-white p-4 transition-colors dark:bg-zinc-900 ${
                 selected
                   ? "border-emerald-300 bg-emerald-50/40 dark:border-emerald-800 dark:bg-emerald-950/20"
-                  : "border-zinc-200"
+                  : "border-line"
               }`}
             >
               <div className="flex items-start gap-3">
@@ -690,8 +736,8 @@ export default function TransactionList({
                   }`}
                   className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                     selected
-                      ? "border-emerald-600 bg-emerald-600 text-white"
-                      : "border-zinc-300 dark:border-zinc-700"
+                      ? "border-ink bg-ink text-paper"
+                      : "border-zinc-300"
                   }`}
                 >
                   {selected && <Check size={13} strokeWidth={3} />}
@@ -700,7 +746,7 @@ export default function TransactionList({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      <p className="truncate text-sm font-semibold text-ink">
                         {transaction?.description ?? "—"}
                       </p>
 
@@ -710,7 +756,7 @@ export default function TransactionList({
                     </div>
 
                     <p
-                      className={`shrink-0 text-sm font-bold ${
+                      className={`shrink-0 text-sm font-semibold ${
                         transaction?.transactionType === "Income"
                           ? "text-emerald-600 dark:text-emerald-400"
                           : "text-red-600 dark:text-red-400"
@@ -722,7 +768,7 @@ export default function TransactionList({
 
                   <div className="mt-4 flex flex-wrap items-center gap-2">
                     <span
-                      className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                      className={`rounded-md px-2.5 py-1 text-[10px] font-semibold ${
                         transaction?.transactionType === "Income"
                           ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
                           : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400"
@@ -731,12 +777,12 @@ export default function TransactionList({
                       {transaction?.transactionType ?? "—"}
                     </span>
 
-                    <span className="flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                    <span className="flex items-center gap-1.5 rounded-md bg-zinc-100 px-2.5 py-1 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                       <PaymentIcon paymentMethod={transaction?.paymentMethod} />
                       {transaction?.paymentMethod ?? "—"}
                     </span>
 
-                    <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                    <span className="rounded-md bg-zinc-100 px-2.5 py-1 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                       {formatDate(transaction?.transactionDate)}
                     </span>
                   </div>
@@ -762,13 +808,49 @@ export default function TransactionList({
         )}
       </div>
 
+      {filteredTransactions.length > PAGE_SIZE && (
+        <div className="mt-4 flex items-center justify-between px-4 lg:px-8">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Showing {(currentPage - 1) * PAGE_SIZE + 1}–
+            {Math.min(currentPage * PAGE_SIZE, filteredTransactions.length)} of{" "}
+            {filteredTransactions.length}
+          </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPage(currentPage - 1)}
+              disabled={currentPage === 1}
+              aria-label="Previous page"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-white text-zinc-600 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <ChevronLeft size={16} />
+            </button>
+
+            <span className="min-w-16 text-center text-xs font-medium text-zinc-600 dark:text-zinc-300">
+              {currentPage} / {totalPages}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setPage(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              aria-label="Next page"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-white text-zinc-600 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {openMenuId &&
         menuPosition &&
         activeMenuTransaction &&
         createPortal(
           <div
             ref={menuRef}
-            className="fixed z-[9999] w-36 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
+            className="fixed z-[9999] w-36 overflow-hidden rounded-xl border border-line bg-white p-1 shadow-xl dark:bg-zinc-900"
             style={{
               top: menuPosition.top,
               left: menuPosition.left,
@@ -802,7 +884,7 @@ export default function TransactionList({
       {deleteConfirmation &&
         createPortal(
           <div
-            className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/40 px-4 py-6 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/40 px-4 py-6"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
                 handleCloseDeleteConfirmation();
@@ -813,7 +895,7 @@ export default function TransactionList({
               role="dialog"
               aria-modal="true"
               aria-labelledby="delete-dialog-title"
-              className="w-full max-w-md overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
+              className="w-full max-w-md overflow-hidden rounded-xl border border-line bg-white dark:bg-zinc-900"
             >
               <div className="flex items-start gap-4 p-5 sm:p-6">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400">
@@ -823,7 +905,7 @@ export default function TransactionList({
                 <div className="min-w-0 flex-1">
                   <h3
                     id="delete-dialog-title"
-                    className="text-base font-semibold text-zinc-900 dark:text-white"
+                    className="text-base font-semibold text-ink"
                   >
                     {deleteTitle}
                   </h3>
@@ -844,12 +926,12 @@ export default function TransactionList({
                 </button>
               </div>
 
-              <div className="flex flex-col-reverse gap-2 border-t border-zinc-100 bg-zinc-50/70 p-4 sm:flex-row sm:justify-end dark:border-zinc-800 dark:bg-zinc-950/40">
+              <div className="flex flex-col-reverse gap-2 border-t border-line bg-zinc-50/70 p-4 sm:flex-row sm:justify-end dark:bg-zinc-950/40">
                 <button
                   type="button"
                   onClick={handleCloseDeleteConfirmation}
                   disabled={isDeletePending}
-                  className="h-10 rounded-xl border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  className="h-10 rounded-xl border border-line bg-white px-4 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                 >
                   Cancel
                 </button>
@@ -882,7 +964,7 @@ function EmptyState({ hasFilters }: { hasFilters: boolean }) {
         <WalletCards size={22} />
       </div>
 
-      <h3 className="mt-4 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+      <h3 className="mt-4 text-sm font-semibold text-ink">
         {hasFilters ? "No matching transactions" : "No transactions yet"}
       </h3>
 

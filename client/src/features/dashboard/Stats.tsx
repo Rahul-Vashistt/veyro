@@ -6,64 +6,121 @@ import {
   Wallet,
   PiggyBank,
   HandCoins,
+  Minus,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+
+import type { Transaction } from "../../types/Transaction";
+import { formatCurrency } from "../../utils/formatText";
+import {
+  filterByMonth,
+  getMonthRef,
+  percentChange,
+  shiftMonth,
+  summarize,
+} from "../../utils/finance";
 
 interface Stat {
   label: string;
   amount: string;
   icon: LucideIcon;
-  iconBg: string;
-  iconColor: string;
   trendIcon?: LucideIcon;
   trend?: string;
   trendColor?: string;
 }
 
-const stats: Stat[] = [
-  {
-    label: "Total Balance",
-    amount: "₹84,250",
-    icon: Wallet,
-    iconBg: "bg-emerald-500/20",
-    iconColor: "text-emerald-700 dark:text-emerald-400",
-    trendIcon: TrendingUp,
-    trend: "Steady growth",
-    trendColor: "text-emerald-700 dark:text-emerald-400",
-  },
-  {
-    label: "Total Income",
-    amount: "₹1,24,500",
-    icon: ArrowDown,
-    iconBg: "bg-blue-500/20",
-    iconColor: "text-blue-700 dark:text-blue-400",
-    trendIcon: TrendingUp,
-    trend: "+12% vs last month",
-    trendColor: "text-emerald-700 dark:text-emerald-400",
-  },
-  {
-    label: "Total Expenses",
-    amount: "₹40,250",
-    icon: ArrowUp,
-    iconBg: "bg-red-500/20",
-    iconColor: "text-red-700 dark:text-red-400",
-    trendIcon: TrendingDown,
-    trend: "-5% vs last month",
-    trendColor: "text-red-700 dark:text-red-400",
-  },
-  {
-    label: "Savings",
-    amount: "₹44,000",
-    icon: PiggyBank,
-    iconBg: "bg-violet-500/20",
-    iconColor: "text-violet-700 dark:text-violet-400",
-    trendIcon: HandCoins,
-    trend: "35% savings rate",
-    trendColor: "text-zinc-600 dark:text-zinc-400",
-  },
-];
+const GOOD = "text-emerald-700 dark:text-emerald-400";
+const BAD = "text-red-700 dark:text-red-400";
+const NEUTRAL = "text-slate-500";
 
-export function Stats() {
+function trendFor(
+  change: number | null,
+  upIsGood: boolean,
+  emptyText: string,
+): Pick<Stat, "trendIcon" | "trend" | "trendColor"> {
+  if (change === null) {
+    return { trendIcon: Minus, trend: emptyText, trendColor: NEUTRAL };
+  }
+
+  if (change === 0) {
+    return {
+      trendIcon: Minus,
+      trend: "Same as last month",
+      trendColor: NEUTRAL,
+    };
+  }
+
+  const isUp = change > 0;
+
+  return {
+    trendIcon: isUp ? TrendingUp : TrendingDown,
+    trend: `${isUp ? "+" : ""}${change}% vs last month`,
+    trendColor: isUp === upIsGood ? GOOD : BAD,
+  };
+}
+
+interface StatsProps {
+  transactions: Transaction[];
+}
+
+export function Stats({ transactions }: StatsProps) {
+  const now = new Date();
+  const thisRef = getMonthRef(now);
+
+  const allTime = summarize(transactions);
+  const thisMonth = summarize(filterByMonth(transactions, thisRef));
+
+  const lastMonth = summarize(
+    filterByMonth(transactions, shiftMonth(thisRef, -1), now.getDate()),
+  );
+
+  const savingsRate =
+    thisMonth.income > 0
+      ? Math.round((thisMonth.net / thisMonth.income) * 100)
+      : null;
+
+  const stats: Stat[] = [
+    {
+      label: "Total Balance",
+      amount: formatCurrency(allTime.net),
+      icon: Wallet,
+      trendIcon: allTime.net >= 0 ? TrendingUp : TrendingDown,
+      trend: "All-time income minus expenses",
+      trendColor: allTime.net >= 0 ? GOOD : BAD,
+    },
+    {
+      label: "Income This Month",
+      amount: formatCurrency(thisMonth.income),
+      icon: ArrowDown,
+      ...trendFor(
+        percentChange(thisMonth.income, lastMonth.income),
+        true,
+        "No income last month to compare",
+      ),
+    },
+    {
+      label: "Expenses This Month",
+      amount: formatCurrency(thisMonth.expense),
+      icon: ArrowUp,
+      ...trendFor(
+        percentChange(thisMonth.expense, lastMonth.expense),
+        false,
+        "No expenses last month to compare",
+      ),
+    },
+    {
+      label: "Savings This Month",
+      amount: formatCurrency(thisMonth.net),
+      icon: PiggyBank,
+      trendIcon: HandCoins,
+      trend:
+        savingsRate === null
+          ? "No income this month"
+          : `${savingsRate}% savings rate`,
+      trendColor: savingsRate !== null && savingsRate < 0 ? BAD : NEUTRAL,
+    },
+  ];
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
@@ -73,29 +130,24 @@ export function Stats() {
         return (
           <div
             key={stat.label}
-            className="group relative flex flex-col overflow-hidden rounded-2xl border border-zinc-200/50 bg-white p-6 shadow-md transition-transform duration-300 hover:-translate-y-1 dark:border-slate-800/70 dark:bg-slate-900"
+            className="flex flex-col rounded-xl border border-line bg-white p-6 dark:bg-slate-900"
           >
-            <div className="mb-4 flex items-start justify-between">
-              <span className="text-md font-hanken font-medium text-zinc-600 dark:text-zinc-400">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">
                 {stat.label}
               </span>
-
-              <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${stat.iconBg}`}
-              >
-                <Icon size={20} strokeWidth={2} className={stat.iconColor} />
-              </div>
+              <Icon size={16} strokeWidth={1.75} className="text-slate-400" />
             </div>
 
-            <span className="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            <span className="mt-5 text-3xl font-semibold tracking-tight text-ink">
               {stat.amount}
             </span>
 
             {stat.trend && (
               <div
-                className={`mt-4 flex items-center gap-1.5 text-sm font-medium ${stat.trendColor ?? ""}`}
+                className={`mt-4 flex items-center gap-1.5 text-xs font-medium ${stat.trendColor ?? ""}`}
               >
-                {TrendIcon && <TrendIcon size={16} />}
+                {TrendIcon && <TrendIcon size={14} />}
                 <span>{stat.trend}</span>
               </div>
             )}
