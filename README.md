@@ -4,7 +4,7 @@ Veyro is a full-stack personal finance tracker. It lets you record income and ex
 
 ## Demo
 
-- Live app: `https://veyro-gules.vercel.app/`
+- Live app: [Veyro](https://veyro-gules.vercel.app/)
 
 ## Features
 
