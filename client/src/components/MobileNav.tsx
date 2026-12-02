@@ -49,9 +49,13 @@ export default function MobileNav({ onAddTransaction }: MobileNavProps) {
           type="button"
           onClick={onAddTransaction}
           aria-label="Add transaction"
-          className="-mt-8 flex h-12 w-12 items-center justify-center rounded-lg bg-ink text-paper shadow-lg transition-opacity hover:opacity-85"
+          className="group -mt-8 flex h-12 w-12 items-center justify-center rounded-lg bg-ink text-paper shadow-lg transition-opacity hover:opacity-85"
         >
-          <Plus size={22} strokeWidth={2} />
+          <Plus
+            size={22}
+            strokeWidth={2}
+            className="transition-transform duration-300 group-hover:rotate-90 group-hover:delay-75"
+          />
         </button>
       </div>
 

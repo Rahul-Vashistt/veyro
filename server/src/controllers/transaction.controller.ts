@@ -8,7 +8,7 @@ import {
 } from "../services/transaction.service.js";
 import { AppError } from "../utils/AppError.js";
 import { requireUserId } from "../utils/requireUserId.js";
-import { parseTransactionInput } from "../utils/validate.js";
+import { parseIds, parseTransactionInput } from "../utils/validate.js";
 
 export async function handleAddTransaction(req: Request, res: Response) {
   const userId = requireUserId(req);
@@ -71,13 +71,9 @@ export async function handleDeleteOneTransaction(req: Request, res: Response) {
 export async function handleDeleteTransactions(req: Request, res: Response) {
   const userId = requireUserId(req);
 
-  const ids: unknown = req.body?.ids;
+  const ids = parseIds(req.body?.ids);
 
-  if (!Array.isArray(ids) || ids.length === 0) {
-    throw new AppError("Invalid transactions", 400);
-  }
-
-  const deletedCount = await deleteTransactionsByIds(userId, ids as string[]);
+  const deletedCount = await deleteTransactionsByIds(userId, ids);
 
   return res.status(200).json({
     deletedCount,

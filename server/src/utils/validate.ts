@@ -151,3 +151,119 @@ export function parseFullName(body: unknown): string {
 
   return fullName;
 }
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MAX_EMAIL_LENGTH = 254;
+const MAX_PASSWORD_LENGTH = 128;
+const MAX_BULK_IDS = 500;
+
+export function parseEmail(value: unknown): string {
+  const email = typeof value === "string" ? value.trim().toLowerCase() : "";
+
+  if (!email) {
+    throw new AppError("Email cannot be blank", 400);
+  }
+
+  if (email.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email)) {
+    throw new AppError("Enter a valid email address", 400);
+  }
+
+  return email;
+}
+
+export function parseNewPassword(value: unknown): string {
+  if (typeof value !== "string" || !value) {
+    throw new AppError("Password cannot be blank", 400);
+  }
+
+  if (value.length < 8) {
+    throw new AppError("Password must be at least 8 characters", 400);
+  }
+
+  if (value.length > MAX_PASSWORD_LENGTH) {
+    throw new AppError(
+      `Password must be ${MAX_PASSWORD_LENGTH} characters or fewer`,
+      400,
+    );
+  }
+
+  if (!/[A-Z]/.test(value) || !/\d/.test(value)) {
+    throw new AppError(
+      "Password needs one uppercase letter and one number",
+      400,
+    );
+  }
+
+  return value;
+}
+
+function parseExistingPassword(value: unknown): string {
+  if (typeof value !== "string" || !value) {
+    throw new AppError("Password cannot be blank", 400);
+  }
+
+  if (value.length > MAX_PASSWORD_LENGTH) {
+    throw new AppError("Invalid email or password", 401);
+  }
+
+  return value;
+}
+
+export function parseSignUpInput(body: unknown) {
+  const data = asRecord(body);
+
+  return {
+    fullName: parseFullName(data),
+    email: parseEmail(data.email),
+    password: parseNewPassword(data.password),
+  };
+}
+
+export function parseSignInInput(body: unknown) {
+  const data = asRecord(body);
+
+  return {
+    email: parseEmail(data.email),
+    password: parseExistingPassword(data.password),
+  };
+}
+
+export function parseEmailInput(body: unknown): string {
+  return parseEmail(asRecord(body).email);
+}
+
+export function parseToken(value: unknown): string {
+  if (typeof value !== "string" || value.length < 20 || value.length > 200) {
+    throw new AppError("This link is invalid or has expired", 400);
+  }
+
+  return value;
+}
+
+export function parseResetPasswordInput(body: unknown) {
+  const data = asRecord(body);
+
+  return {
+    token: parseToken(data.token),
+    password: parseNewPassword(data.password),
+  };
+}
+
+export function parseIds(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new AppError("Invalid transactions", 400);
+  }
+
+  if (value.length > MAX_BULK_IDS) {
+    throw new AppError(
+      `You can delete at most ${MAX_BULK_IDS} transactions at once`,
+      400,
+    );
+  }
+
+  if (!value.every((id) => typeof id === "string")) {
+    throw new AppError("Invalid transactions", 400);
+  }
+
+  return value as string[];
+}

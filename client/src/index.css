@@ -2,12 +2,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   --ink: #0b0b0a;
   --paper: #fafaf9;
   --line: #e8e8e5;
 }
 
 .dark {
+  color-scheme: dark;
   --ink: #fafaf9;
   --paper: #0b0b0a;
   --line: #2a2a27;
@@ -139,6 +141,27 @@
     scrollbar-width: thin;
     scrollbar-color: var(--line) transparent;
   }
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  transition:
+    background-color 600000s 0s,
+    color 600000s 0s;
+}
+
+input:autofill,
+textarea:autofill,
+select:autofill {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  background-color: transparent !important;
+  background-clip: text;
 }
 
 @keyframes veyro-rise {

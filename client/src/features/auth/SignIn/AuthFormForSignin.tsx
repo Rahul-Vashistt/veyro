@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import useLocalStorage from "../../../hooks/useLocalStorage";
 import { signin } from "../../../services/auth.service";
 import useAuthStore from "../../../store/useAuth";
+import AuthAlert from "../AuthAlert";
 import AuthField from "../AuthField";
+import PasswordToggle from "../PasswordToggle";
 
 export default function AuthFormForSignin() {
   const [email, setEmail] = useLocalStorage("signinEmail", "");
@@ -54,15 +55,7 @@ export default function AuthFormForSignin() {
       )}
 
       <form onSubmit={handleSubmit} className="mt-10 space-y-5">
-        {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-400"
-          >
-            <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>{error}</p>
-          </div>
-        )}
+        <AuthAlert message={error} />
 
         <AuthField
           id="email"
@@ -83,14 +76,20 @@ export default function AuthFormForSignin() {
           placeholder="Your password"
           autoComplete="current-password"
           trailing={
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="p-1 text-slate-400 transition-colors hover:text-ink"
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
+            <PasswordToggle
+              visible={showPassword}
+              onToggle={() => setShowPassword((prev) => !prev)}
+            />
+          }
+          hint={
+            <div className="mt-3 text-right">
+              <Link
+                to="/forgot-password"
+                className="text-xs font-medium text-slate-600 underline underline-offset-4 hover:text-ink dark:text-slate-400"
+              >
+                Forgot password?
+              </Link>
+            </div>
           }
         />
 

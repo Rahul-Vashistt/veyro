@@ -2,16 +2,46 @@ import type { NextFunction, Request, Response } from "express";
 import mongoose from "mongoose";
 import { AppError } from "../utils/AppError.js";
 
+function hasStringType(err: unknown, type: string): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "type" in err &&
+    (err as { type: unknown }).type === type
+  );
+}
+
+export function notFoundMiddleware(req: Request, res: Response) {
+  return res.status(404).json({
+    success: false,
+    message: `Route ${req.method} ${req.path} not found`,
+  });
+}
+
 export function errorMiddleware(
   err: unknown,
-  req: Request,
+  _req: Request,
   res: Response,
-  next: NextFunction,
+  _next: NextFunction,
 ) {
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({
       success: false,
       message: err.message,
+    });
+  }
+
+  if (hasStringType(err, "entity.parse.failed")) {
+    return res.status(400).json({
+      success: false,
+      message: "Request body is not valid JSON",
+    });
+  }
+
+  if (hasStringType(err, "entity.too.large")) {
+    return res.status(413).json({
+      success: false,
+      message: "Request body is too large",
     });
   }
 

@@ -1,71 +1,105 @@
 import type { Request, Response } from "express";
-import { createUser, findUserByEmail } from "../services/auth.service.js";
-import { comparePassword, hashPassword } from "../utils/password.js";
-import { createToken } from "../services/token.service.js";
+import {
+  refreshSession,
+  requestPasswordReset,
+  resendVerification,
+  resetPassword,
+  signIn,
+  signUp,
+  verifyEmail,
+} from "../services/auth.service.js";
+import { revokeRefreshToken } from "../services/token.service.js";
 import { AppError } from "../utils/AppError.js";
+import {
+  clearAuthCookies,
+  REFRESH_COOKIE,
+  setAuthCookies,
+} from "../utils/cookies.js";
+import { requireUserId } from "../utils/requireUserId.js";
+import {
+  parseEmailInput,
+  parseResetPasswordInput,
+  parseSignInInput,
+  parseSignUpInput,
+  parseToken,
+} from "../utils/validate.js";
 
-export async function handleSignIn(req: Request, res: Response) {
-  const { email, password } = req.body;
+export async function handleSignUp(req: Request, res: Response) {
+  const { fullName, email, password } = parseSignUpInput(req.body);
 
-  if (!email) {
-    throw new AppError("Email cannot be blank", 400);
-  }
+  await signUp(fullName, email, password);
 
-  if (!password) {
-    throw new AppError("Password cannot be blank", 400);
-  }
-
-  const user = await findUserByEmail(email);
-
-  if (!user) {
-    throw new AppError("Invalid email or password", 401);
-  }
-
-  const isPasswordValid = await comparePassword(password, user.password);
-
-  if (!isPasswordValid) {
-    throw new AppError("Invalid email or password", 401);
-  }
-
-  const token = createToken(user);
-
-  res.cookie("token", token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-  });
-
-  return res.status(200).json({
-    message: "Login successful",
+  return res.status(201).json({
+    message: "Account created. Check your email to verify your address",
   });
 }
 
-export async function handleSignUp(req: Request, res: Response) {
-  const { fullName, email, password } = req.body;
+export async function handleSignIn(req: Request, res: Response) {
+  const { email, password } = parseSignInInput(req.body);
 
-  if (!fullName) {
-    throw new AppError("Full name cannot be blank", 400);
+  const { accessToken, refreshToken } = await signIn(email, password);
+
+  setAuthCookies(res, accessToken, refreshToken);
+
+  return res.status(200).json({ message: "Login successful" });
+}
+
+export async function handleRefresh(req: Request, res: Response) {
+  const raw: unknown = req.cookies?.[REFRESH_COOKIE];
+
+  if (typeof raw !== "string" || !raw) {
+    clearAuthCookies(res);
+    throw new AppError("Authentication required", 401);
   }
 
-  if (!email) {
-    throw new AppError("Email cannot be blank", 400);
+  try {
+    const { accessToken, refreshToken } = await refreshSession(raw);
+
+    setAuthCookies(res, accessToken, refreshToken);
+
+    return res.status(200).json({ message: "Session refreshed" });
+  } catch (err) {
+    clearAuthCookies(res);
+    throw err;
+  }
+}
+
+export async function handleSignOut(req: Request, res: Response) {
+  const raw: unknown = req.cookies?.[REFRESH_COOKIE];
+
+  if (typeof raw === "string" && raw) {
+    await revokeRefreshToken(raw);
   }
 
-  if (!password) {
-    throw new AppError("Password cannot be blank", 400);
-  }
+  clearAuthCookies(res);
 
-  const user = await findUserByEmail(email);
+  return res.status(200).json({ message: "Signout successful" });
+}
 
-  if (user) {
-    throw new AppError("Email is already registered. Please log in", 409);
-  }
+export async function handleVerifyEmail(req: Request, res: Response) {
+  await verifyEmail(parseToken(req.body?.token));
 
-  const hashedPassword = await hashPassword(password);
+  return res.status(200).json({ message: "Email verified" });
+}
 
-  await createUser(fullName, email, hashedPassword);
+export async function handleResendVerification(req: Request, res: Response) {
+  await resendVerification(requireUserId(req));
 
-  return res.status(201).json({
-    message: "New user successfully created",
+  return res.status(200).json({ message: "Verification email sent" });
+}
+
+export async function handleForgotPassword(req: Request, res: Response) {
+  await requestPasswordReset(parseEmailInput(req.body));
+
+  return res.status(200).json({
+    message: "If that email is registered, a reset link is on its way",
   });
+}
+
+export async function handleResetPassword(req: Request, res: Response) {
+  const { token, password } = parseResetPasswordInput(req.body);
+
+  await resetPassword(token, password);
+
+  return res.status(200).json({ message: "Password updated. Please sign in" });
 }

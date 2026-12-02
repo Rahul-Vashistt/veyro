@@ -1,50 +1,40 @@
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
-import type { User } from "../types/userType.js";
+import RefreshTokenModel from "../models/refreshToken.model.js";
+import { env } from "../config/env.js";
 import { AppError } from "../utils/AppError.js";
 
-interface CustomJwtPayload {
-  userId: string;
+interface AccessPayload {
+  sub: string;
 }
 
-const fetchJwtSecret = () => {
-  const secret = process.env.JWT_SECRET;
-
-  if (!secret) {
-    throw new Error("JWT_SECRET is missing");
-  }
-
-  return secret;
-};
-
-export function createToken(user: User): string {
-  const secret = fetchJwtSecret();
-
-  try {
-    return jwt.sign(
-      {
-        userId: user._id.toString(),
-      },
-      secret,
-      {
-        expiresIn: "1d",
-      },
-    );
-  } catch (err) {
-    throw new Error("Failed to create token");
-  }
+export function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
 }
 
-export function verifyToken(token: string): string {
-  const secret = fetchJwtSecret();
+export function generateOpaqueToken(): string {
+  return randomBytes(48).toString("base64url");
+}
 
+export function signAccessToken(userId: string): string {
+  return jwt.sign({}, env.jwtSecret, {
+    subject: userId,
+    expiresIn: env.accessTokenTtlSeconds,
+    algorithm: "HS256",
+  });
+}
+
+export function verifyAccessToken(token: string): string {
   try {
-    const decoded = jwt.verify(token, secret) as CustomJwtPayload;
+    const decoded = jwt.verify(token, env.jwtSecret, {
+      algorithms: ["HS256"],
+    }) as AccessPayload;
 
-    if (typeof decoded.userId !== "string" || !decoded.userId) {
+    if (typeof decoded.sub !== "string" || !decoded.sub) {
       throw new AppError("Invalid token", 401);
     }
 
-    return decoded.userId;
+    return decoded.sub;
   } catch (err) {
     if (err instanceof AppError) {
       throw err;
@@ -52,4 +42,75 @@ export function verifyToken(token: string): string {
 
     throw new AppError("Invalid or expired token", 401);
   }
+}
+
+function refreshExpiry(): Date {
+  return new Date(Date.now() + env.refreshTokenTtlDays * 24 * 60 * 60 * 1000);
+}
+
+export async function issueRefreshToken(
+  userId: string,
+  family: string = randomUUID(),
+): Promise<string> {
+  const raw = generateOpaqueToken();
+
+  await RefreshTokenModel.create({
+    user: userId,
+    tokenHash: hashToken(raw),
+    family,
+    expiresAt: refreshExpiry(),
+  });
+
+  return raw;
+}
+
+export async function rotateRefreshToken(
+  raw: string,
+): Promise<{ userId: string; refreshToken: string }> {
+  const stored = await RefreshTokenModel.findOne({ tokenHash: hashToken(raw) });
+
+  if (!stored) {
+    throw new AppError("Invalid session", 401);
+  }
+
+  if (stored.revokedAt) {
+    await RefreshTokenModel.updateMany(
+      { family: stored.family, revokedAt: { $exists: false } },
+      { revokedAt: new Date() },
+    );
+
+    throw new AppError("Session expired. Please sign in again", 401);
+  }
+
+  if (stored.expiresAt.getTime() <= Date.now()) {
+    throw new AppError("Session expired. Please sign in again", 401);
+  }
+
+  const claimed = await RefreshTokenModel.findOneAndUpdate(
+    { _id: stored._id, revokedAt: { $exists: false } },
+    { revokedAt: new Date() },
+  );
+
+  if (!claimed) {
+    throw new AppError("Session expired. Please sign in again", 401);
+  }
+
+  const userId = stored.user.toString();
+  const refreshToken = await issueRefreshToken(userId, stored.family);
+
+  return { userId, refreshToken };
+}
+
+export async function revokeRefreshToken(raw: string): Promise<void> {
+  await RefreshTokenModel.updateOne(
+    { tokenHash: hashToken(raw), revokedAt: { $exists: false } },
+    { revokedAt: new Date() },
+  );
+}
+
+export async function revokeAllRefreshTokens(userId: string): Promise<void> {
+  await RefreshTokenModel.updateMany(
+    { user: userId, revokedAt: { $exists: false } },
+    { revokedAt: new Date() },
+  );
 }

@@ -5,8 +5,10 @@ export interface User extends Document {
   email: string;
   password: string;
   isVerified: boolean;
-  verificationToken?: string | undefined;
+  verificationTokenHash?: string | undefined;
   verificationTokenExpiry?: Date | undefined;
-  passwordResetToken?: string | undefined;
+  passwordResetTokenHash?: string | undefined;
   passwordResetTokenExpiry?: Date | undefined;
+  createdAt: Date;
+  updatedAt: Date;
 }

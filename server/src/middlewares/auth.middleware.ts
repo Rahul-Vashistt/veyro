@@ -1,37 +1,42 @@
 import type { NextFunction, Request, Response } from "express";
-import { verifyToken } from "../services/token.service.js";
+import { verifyAccessToken } from "../services/token.service.js";
 import { findUserById } from "../services/auth.service.js";
+import { AppError } from "../utils/AppError.js";
+import { ACCESS_COOKIE } from "../utils/cookies.js";
+
+function extractToken(req: Request): string | null {
+  const cookieToken: unknown = req.cookies?.[ACCESS_COOKIE];
+
+  if (typeof cookieToken === "string" && cookieToken) {
+    return cookieToken;
+  }
+
+  const header = req.headers.authorization;
+
+  if (header?.startsWith("Bearer ")) {
+    return header.slice(7) || null;
+  }
+
+  return null;
+}
 
 export async function checkAuth(
   req: Request,
-  res: Response,
+  _res: Response,
   next: NextFunction,
 ) {
-  const { token } = req.cookies;
+  const token = extractToken(req);
 
   if (!token) {
-    return res.status(401).json({
-      status: "Unauthorized",
-      message: "Authentication required",
-    });
+    throw new AppError("Authentication required", 401);
   }
 
-  const userId = verifyToken(token);
-
-  if (!userId) {
-    return res.status(401).json({
-      status: "Unauthorized",
-      message: "Invalid or expired token",
-    });
-  }
+  const userId = verifyAccessToken(token);
 
   const user = await findUserById(userId);
 
   if (!user) {
-    return res.status(401).json({
-      status: "Unauthorized",
-      message: "User not found",
-    });
+    throw new AppError("User not found", 401);
   }
 
   req.user = user;

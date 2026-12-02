@@ -139,7 +139,7 @@ export function Stats({ transactions }: StatsProps) {
               <Icon size={16} strokeWidth={1.75} className="text-slate-400" />
             </div>
 
-            <span className="mt-5 text-3xl font-semibold tracking-tight text-ink">
+            <span className="mt-5 text-2xl font-semibold tracking-tight text-ink 2xl:text-3xl">
               {stat.amount}
             </span>
 

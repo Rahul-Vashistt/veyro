@@ -1,15 +1,28 @@
-import "dotenv/config";
+import { env } from "./config/env.js";
 import app from "./app.js";
 import connectToMongoDB from "./config/db.js";
+import mongoose from "mongoose";
 
-const mongoUri = process.env.MONGO_URI;
+await connectToMongoDB(env.mongoUri);
 
-if (!mongoUri) {
-    throw new Error("MONGO_URI is missing")
+const server = app.listen(env.port, () =>
+  console.log(`Server started on PORT: ${env.port}`),
+);
+
+async function shutdown(signal: string) {
+  console.log(`${signal} received, shutting down`);
+
+  server.close(async () => {
+    await mongoose.disconnect();
+    process.exit(0);
+  });
+
+  setTimeout(() => process.exit(1), 10_000).unref();
 }
 
-await connectToMongoDB(mongoUri);
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));
 
-const PORT = process.env.PORT;
-
-app.listen(PORT, () => console.log(`Server started on PORT: ${PORT}`));
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled rejection:", reason);
+});

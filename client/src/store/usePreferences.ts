@@ -22,7 +22,7 @@ const usePreferences = create<PreferencesState>()(
       setCurrency: (currency) => set({ currency }),
     }),
     {
-      name: "user-preferences",
+      name: "veyro-preferences",
       merge: (persisted, current) => {
         const stored = (persisted as Partial<PreferencesState> | undefined)
           ?.currency;

@@ -530,12 +530,12 @@ export default function AnalyticsPage() {
 
                   <div className="mt-5 flex items-center justify-center gap-6 text-sm text-zinc-600 dark:text-zinc-400">
                     <span className="flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
                       Income
                     </span>
 
                     <span className="flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-red-600" />
                       Expenses
                     </span>
                   </div>

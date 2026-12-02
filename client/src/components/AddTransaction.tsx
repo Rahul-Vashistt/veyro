@@ -44,11 +44,12 @@ export default function AddTransaction({
       <button
         type="button"
         onClick={onOpen}
+        aria-label="Add transaction"
         className={`
-          fixed bottom-6 right-6 z-50 hidden h-14 w-14 items-center
+          group fixed bottom-6 right-6 z-50 hidden h-14 w-14 items-center
           overflow-hidden rounded-xl bg-ink text-paper
           shadow-lg transition-all duration-300 hover:w-52
-          xl:flex group
+          xl:flex
           ${isOpen ? "pointer-events-none opacity-0" : "opacity-100"}
         `}
       >
@@ -56,7 +57,7 @@ export default function AddTransaction({
           <Plus
             size={22}
             strokeWidth={2}
-            className="transition-transform duration-300"
+            className="transition-transform duration-300 group-hover:-rotate-90 group-hover:delay-75"
           />
         </span>
 
@@ -271,7 +272,7 @@ function TransactionForm({ transaction, onClose }: TransactionFormProps) {
                   transition-all duration-200
                   ${
                     isExpense
-                      ? "bg-ink text-paper dark:bg-ink"
+                      ? "bg-ink text-paper"
                       : "text-zinc-600 hover:text-ink dark:hover:text-paper"
                   }
                 `}
@@ -287,7 +288,7 @@ function TransactionForm({ transaction, onClose }: TransactionFormProps) {
                   transition-all duration-200
                   ${
                     !isExpense
-                      ? "bg-ink text-paper dark:bg-ink"
+                      ? "bg-ink text-paper"
                       : "text-zinc-600 hover:text-ink dark:hover:text-paper"
                   }
                 `}
@@ -466,13 +467,13 @@ function TransactionForm({ transaction, onClose }: TransactionFormProps) {
 
             <button
               type="submit"
+              disabled={isPending}
               className="
                 mt-1 w-full rounded-2xl bg-ink py-3.5
                 text-sm font-semibold text-paper shadow-sm
                 transition-all duration-200
                 hover:opacity-85
-
-                dark:bg-ink dark:hover:bg-ink
+                disabled:cursor-not-allowed disabled:opacity-60
               "
             >
               {isPending ? "Saving Transaction..." : isEditing ? "Save Changes" : "Save Transaction"}

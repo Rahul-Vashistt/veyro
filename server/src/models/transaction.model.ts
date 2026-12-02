@@ -19,6 +19,7 @@ const transactionSchema = new Schema<Transaction>(
       type: String,
       required: true,
       trim: true,
+      maxlength: 120,
     },
 
     category: {
@@ -49,11 +50,14 @@ const transactionSchema = new Schema<Transaction>(
 
     transactionDate: {
       type: String,
+      required: true,
     },
   },
 
   { timestamps: true },
 );
+
+transactionSchema.index({ user: 1, transactionDate: -1, createdAt: -1 });
 
 const TransactionModel = mongoose.model<Transaction>(
   "Transaction",

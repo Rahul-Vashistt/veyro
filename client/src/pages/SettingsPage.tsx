@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, LogOut, Moon, Sun, Trash2 } from "lucide-react";
+import { BadgeCheck, Download, LogOut, Moon, Sun, Trash2 } from "lucide-react";
 
 import ConfirmDialog from "../components/ConfirmDialog";
+import { resendVerification } from "../services/auth.service";
 import { useTheme } from "../context/useTheme";
 import { useBudgets } from "../hooks/budgets/useBudgets";
 import { useTransactions } from "../hooks/transactions/useGetTransactions";
@@ -74,6 +76,9 @@ export default function SettingsPage() {
     useUpdateProfile();
   const { mutate: deleteAllData, isPending: isDeletingData } =
     useDeleteAllData();
+
+  const { mutate: sendVerification, isPending: isSendingVerification } =
+    useMutation({ mutationFn: resendVerification });
 
   const [fullName, setFullName] = useState(user?.fullName ?? "");
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
@@ -199,9 +204,30 @@ export default function SettingsPage() {
                 className={`${inputClass} cursor-not-allowed opacity-70`}
               />
 
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Changing your email or password isn't available yet.
-              </p>
+              {user?.isVerified ? (
+                <p className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+                  <BadgeCheck size={14} aria-hidden="true" />
+                  Email verified
+                </p>
+              ) : (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  <span>Your email is not verified yet.</span>
+                  <button
+                    type="button"
+                    disabled={isSendingVerification}
+                    onClick={() =>
+                      sendVerification(undefined, {
+                        onSuccess: () =>
+                          toast.success("Verification email sent. Check your inbox."),
+                        onError: (error) => toast.error(error.message),
+                      })
+                    }
+                    className="font-semibold text-ink underline underline-offset-4 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isSendingVerification ? "Sending..." : "Verify email"}
+                  </button>
+                </div>
+              )}
             </div>
 
             <button

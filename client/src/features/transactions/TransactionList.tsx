@@ -12,7 +12,7 @@ import {
   WalletCards,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import Toolbar, { type SortOption } from "./Toolbar";
@@ -93,8 +93,8 @@ export default function TransactionList({
   const [dateFilter, setDateFilter] = useState<DateFilter>("This Month");
   const [sortBy, setSortBy] = useState<SortOption>("Newest");
   const [page, setPage] = useState(1);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [rawSelectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [openMenuIdState, setOpenMenuId] = useState<string | null>(null);
   const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] =
     useState<DeleteConfirmation | null>(null);
@@ -194,27 +194,19 @@ export default function TransactionList({
     onTransactionsCountChange?.(transactionCount);
   }, [transactionCount, onTransactionsCountChange]);
 
-  useEffect(() => {
+  const selectedIds = useMemo(() => {
     const transactionIds = new Set(
       transactions.map((transaction) => transaction?._id).filter(Boolean),
     );
 
-    setSelectedIds((current) => {
-      const next = new Set([...current].filter((id) => transactionIds.has(id)));
+    return new Set([...rawSelectedIds].filter((id) => transactionIds.has(id)));
+  }, [transactions, rawSelectedIds]);
 
-      return next.size === current.size ? current : next;
-    });
-  }, [transactions]);
-
-  useEffect(() => {
-    if (
-      openMenuId &&
-      !transactions.some((transaction) => transaction?._id === openMenuId)
-    ) {
-      setOpenMenuId(null);
-      setMenuPosition(null);
-    }
-  }, [transactions, openMenuId]);
+  const openMenuId =
+    openMenuIdState &&
+    transactions.some((transaction) => transaction?._id === openMenuIdState)
+      ? openMenuIdState
+      : null;
 
   useEffect(() => {
     if (!openMenuId || !menuButtonRef.current) {
@@ -391,11 +383,11 @@ export default function TransactionList({
     menuButtonRef.current = null;
   };
 
-  const handleCloseDeleteConfirmation = () => {
+  const handleCloseDeleteConfirmation = useCallback(() => {
     if (isDeleting || isDeletingMany) return;
 
     setDeleteConfirmation(null);
-  };
+  }, [isDeleting, isDeletingMany]);
 
   useEffect(() => {
     if (!openMenuId) return;
@@ -433,7 +425,7 @@ export default function TransactionList({
     return () => {
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [deleteConfirmation, isDeleting, isDeletingMany]);
+  }, [deleteConfirmation, handleCloseDeleteConfirmation]);
 
   const formatAmount = (transaction: Transaction) => {
     const amount = Number(transaction?.amount ?? 0);

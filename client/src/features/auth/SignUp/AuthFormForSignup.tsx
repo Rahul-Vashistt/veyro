@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertCircle, Check, Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
 import useLocalStorage from "../../../hooks/useLocalStorage";
 import { signup } from "../../../services/auth.service";
 import useAuthStore from "../../../store/useAuth";
+import { getPasswordRules } from "../../../utils/passwordRules";
+import AuthAlert from "../AuthAlert";
 import AuthField from "../AuthField";
+import PasswordRequirements from "../PasswordRequirements";
+import PasswordToggle from "../PasswordToggle";
 
 export default function AuthFormForSignup() {
   const [fullName, setFullName] = useLocalStorage("signupFullName", "");
@@ -15,9 +19,6 @@ export default function AuthFormForSignup() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const hasMinLength = password.length >= 8;
-  const hasUppercase = /[A-Z]/.test(password);
-  const hasNumber = /\d/.test(password);
   const passwordsMatch = confirmPassword.length > 0 && password === confirmPassword;
 
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ export default function AuthFormForSignup() {
     e.preventDefault();
     setError("");
 
-    if (!hasMinLength || !hasUppercase || !hasNumber) {
+    if (!getPasswordRules(password).isValid) {
       setError("Password needs 8+ characters, one uppercase letter and one number.");
       return;
     }
@@ -43,6 +44,7 @@ export default function AuthFormForSignup() {
       await signup({ fullName, email, password });
       setFullName("");
       setEmail("");
+      toast.success("Account created. Check your email to verify your address.");
       navigate("/sign-in");
     } catch (err) {
       setError(
@@ -70,15 +72,7 @@ export default function AuthFormForSignup() {
       )}
 
       <form onSubmit={handleSubmit} className="mt-10 space-y-5">
-        {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-400"
-          >
-            <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>{error}</p>
-          </div>
-        )}
+        <AuthAlert message={error} />
 
         <AuthField
           id="fullName"
@@ -108,22 +102,12 @@ export default function AuthFormForSignup() {
           placeholder="Create a password"
           autoComplete="new-password"
           trailing={
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="p-1 text-slate-400 transition-colors hover:text-ink"
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
+            <PasswordToggle
+              visible={showPassword}
+              onToggle={() => setShowPassword((prev) => !prev)}
+            />
           }
-          hint={
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
-              <Requirement valid={hasMinLength} label="8+ characters" />
-              <Requirement valid={hasUppercase} label="1 uppercase" />
-              <Requirement valid={hasNumber} label="1 number" />
-            </div>
-          }
+          hint={<PasswordRequirements password={password} />}
         />
 
         <AuthField
@@ -138,7 +122,9 @@ export default function AuthFormForSignup() {
             confirmPassword.length > 0 && (
               <p
                 className={`mt-2 text-xs ${
-                  passwordsMatch ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
+                  passwordsMatch
+                    ? "text-emerald-700 dark:text-emerald-400"
+                    : "text-red-600 dark:text-red-400"
                 }`}
               >
                 {passwordsMatch ? "Passwords match." : "Passwords do not match."}
@@ -163,26 +149,5 @@ export default function AuthFormForSignup() {
         </Link>
       </p>
     </>
-  );
-}
-
-function Requirement({ valid, label }: { valid: boolean; label: string }) {
-  return (
-    <div className="flex items-center gap-1.5">
-      <Check
-        aria-hidden="true"
-        strokeWidth={2.25}
-        className={`h-3.5 w-3.5 transition-colors ${
-          valid ? "text-emerald-600 dark:text-emerald-400" : "text-slate-300 dark:text-slate-700"
-        }`}
-      />
-      <span
-        className={`text-xs transition-colors ${
-          valid ? "text-slate-700 dark:text-slate-300" : "text-slate-400 dark:text-slate-600"
-        }`}
-      >
-        {label}
-      </span>
-    </div>
   );
 }

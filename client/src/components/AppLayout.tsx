@@ -4,7 +4,6 @@ import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import { useState } from "react";
 import AddTransaction from "./AddTransaction";
-import { Toaster } from "sonner";
 import type { Transaction } from "../types/Transaction";
 
 export interface AppLayoutContext {
@@ -35,8 +34,6 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <Toaster position="top-right" richColors toastOptions={{ style: { borderRadius: "8px", fontFamily: "var(--font-sans)" } }} />
-
       <AddTransaction
         isOpen={isAddingTransaction}
         transactionToEdit={transactionToEdit}

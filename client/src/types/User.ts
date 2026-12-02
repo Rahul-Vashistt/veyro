@@ -1,5 +1,6 @@
 export interface User {
-    id : string
-    fullName: string,
-    email: string
+  id: string;
+  fullName: string;
+  email: string;
+  isVerified: boolean;
 }

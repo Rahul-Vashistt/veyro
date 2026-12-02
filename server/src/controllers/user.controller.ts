@@ -6,11 +6,17 @@ import { AppError } from "../utils/AppError.js";
 import { requireUserId } from "../utils/requireUserId.js";
 import { parseFullName } from "../utils/validate.js";
 
-function toPublicUser(user: { _id: unknown; fullName: string; email: string }) {
+function toPublicUser(user: {
+  _id: unknown;
+  fullName: string;
+  email: string;
+  isVerified: boolean;
+}) {
   return {
     id: String(user._id),
     fullName: user.fullName,
     email: user.email,
+    isVerified: user.isVerified,
   };
 }
 
